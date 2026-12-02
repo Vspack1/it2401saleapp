@@ -1,8 +1,9 @@
 import math
 
-from flask import render_template, request, redirect
+
+from flask import render_template, request, redirect, flash, session
 from flask_login import login_user, logout_user
-from eapp import app, dao, login
+from eapp import app, dao, login, utils
 
 
 @app.route("/")
@@ -25,6 +26,9 @@ def login_process():
     u = dao.authenticate(username=username, password=password)
     if u:
         login_user(user=u)
+    else:
+        flash('Thong tin dang nhap khong hop le! Vui long kiem tra lai!', 'danger')
+        return redirect('/login')
 
     next = request.args.get('next')
     if next:
@@ -40,14 +44,67 @@ def register_view():
 def register_process():
     password = request.form.get('password')
     confirm = request.form.get('confirm')
+    username = request.form.get('username')
+    print(password, confirm)
 
-    err_msg = ''
     if not password or not confirm or password != confirm:
-        err_msg = 'Mật khẩu KHÔNG khớp!'
+        flash('Mật khẩu KHÔNG khớp!', 'danger')
+    elif dao.check_existing_username(username=username):
+        flash(f'{username} da ton tai!', 'danger')
     else:
-        pass
+        data = request.form.copy()
+        del data['confirm']
+        avatar = request.files.get('avatar')
 
-    return render_template('register.html', err_msg=err_msg)
+        try:
+            dao.add_user(**data, avatar=avatar)
+        except Exception as ex:
+            flash(f'Dang ky that bai, do: f{str(ex)}')
+        else:
+            return redirect('/login')
+
+    return redirect('/register')
+
+@app.route('/cart')
+def cart():
+    return render_template('cart.html')
+
+@app.route('/api/carts', methods=['post'])
+def add_to_cart():
+    cart = session.get('cart')
+    if not cart:
+        cart = {}
+
+    id = str(request.json.get('id'))
+    if id in cart:
+        cart[id]["quantity"] += 1
+    else:
+        cart[id] = {
+            "id": 1,
+            "name": request.json.get('name'),
+            "price": request.json.get('price'),
+            "quantity": 1
+        }
+
+    session['cart'] = cart
+
+    '''
+    "1": {
+        "id": 1,
+        "name": "abc",
+        "price": 123,
+        "quantity": 2 
+    },
+    "2": {
+        "id": 1,
+        "name": "abc",
+        "price": 123,
+        "quantity": 1 
+    }
+    '''
+    print(cart)
+
+    return utils.count_cart(cart)
 
 @app.route('/logout')
 def logout_view():

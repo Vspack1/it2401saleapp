@@ -58,7 +58,7 @@ if __name__ == '__main__':
         #          password=str(hashlib.md5('123456'.encode('utf-8')).hexdigest()), user_role=UserRoleEnum.ADMIN)
         # db.session.add(u)
         # db.session.commit()
-
+        #
         # c1 = Category(name='Mobile')
         # c2 = Category(name='Tablet')
         # c3 = Category(name='Laptop')
